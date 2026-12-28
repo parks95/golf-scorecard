@@ -124,6 +124,45 @@
                 </div>
 
                 <div class="bg-slate-900/80 p-3 border border-slate-800 rounded-xl space-y-1.5">
+                    <label class="block text-[11px] font-semibold uppercase text-slate-400">Game Mode</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer block">
+                            <input type="radio" name="gameType" value="sticks" checked onchange="window.MSApp && MSApp.onGameTypeChange()" class="mode-option-input hidden">
+                            <div class="mode-option-card w-full p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-center transition">
+                                <div class="text-[11px] font-bold mb-0.5">🎲 Golf Sticks</div>
+                                <div class="text-[9px] text-slate-400 leading-tight">Team draw, points</div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer block">
+                            <input type="radio" name="gameType" value="money" onchange="window.MSApp && MSApp.onGameTypeChange()" class="mode-option-input hidden">
+                            <div class="mode-option-card w-full p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-center transition">
+                                <div class="text-[11px] font-bold mb-0.5">💵 Money Scratch</div>
+                                <div class="text-[9px] text-slate-400 leading-tight">$ per stroke vs everyone</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="moneySettingsBlock" class="hidden bg-slate-900/80 p-3 border border-slate-800 rounded-xl space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-[11px] font-semibold uppercase text-slate-400">Money per Stroke</label>
+                        <select id="unitMoneySelect" class="bg-slate-950 text-white text-sm font-bold border border-slate-700 rounded-lg px-2 py-1 focus:outline-none focus:border-emerald-500">
+                            <option value="1">$1</option>
+                            <option value="2" selected>$2</option>
+                            <option value="3">$3</option>
+                            <option value="4">$4</option>
+                            <option value="5">$5</option>
+                            <option value="6">$6</option>
+                            <option value="7">$7</option>
+                            <option value="8">$8</option>
+                            <option value="9">$9</option>
+                            <option value="10">$10</option>
+                        </select>
+                    </div>
+                    <div class="text-[9px] text-slate-400 leading-snug">🔥 Press next hole (+$1, stacks when consecutive): birdie or better, triple or worse, or all square on HCP net score. 🎯 HCP strokes by course HCP index. 📍 Par 3 near: par or better -1, bogey or worse +1 (money only).</div>
+                </div>
+
+                <div id="carryoverBlock" class="bg-slate-900/80 p-3 border border-slate-800 rounded-xl space-y-1.5">
                     <label class="block text-[11px] font-semibold uppercase text-slate-400">Carryover Rule (Tie Option)</label>
                     <div class="grid grid-cols-2 gap-2">
                         <label class="cursor-pointer block">
@@ -143,7 +182,7 @@
                     </div>
                 </div>
 
-                <div>
+                <div id="doubleHolesBlock">
                     <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">Base Double Holes (🔥 2x)</label>
                     <div class="grid grid-cols-6 gap-1.5" id="doubleHolesGrid"></div>
                 </div>
@@ -172,8 +211,8 @@
 
             <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col">
                 <div class="flex justify-between items-center mb-2">
-                    <span class="text-[11px] font-semibold text-slate-400 uppercase">Scratch Scores & Winners</span>
-                    <div class="flex gap-1.5">
+                    <span id="scoreSectionLabel" class="text-[11px] font-semibold text-slate-400 uppercase">Scratch Scores & Winners</span>
+                    <div id="sticksActionButtons" class="flex gap-1.5">
                         <button onclick="executeTeamDraw()" class="text-[10px] text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 px-2 py-1 rounded-lg font-bold transition flex items-center gap-1 active:scale-95">
                             🎲 Draw Teams
                         </button>
@@ -195,7 +234,7 @@
 
             <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
                 <h3 class="text-[11px] font-bold uppercase text-slate-400 mb-2 flex justify-between items-center">
-                    <span>📊 Live Total Points</span>
+                    <span id="liveTotalsLabel">📊 Live Total Points</span>
                     <span id="completedHolesCount" class="text-emerald-400">0 / 18 Played</span>
                 </h3>
                 <div id="liveTotalsList" class="grid grid-cols-2 gap-2"></div>
@@ -372,6 +411,8 @@
 
     </div>
 
+    <script src="money-scratch.js"></script>
+    <script src="money-scratch-app.js"></script>
     <script>
         let state = {
             title: "TVPC Golf Sticks",
@@ -381,6 +422,10 @@
             handicaps: [0, 0, 0, 0],
             holeSticks: {},
             mode: "multiply",
+            gameType: "sticks",
+            unitMoney: 2,
+            nearHoles: {},
+            holePars: {},
             baseDoubleHoles: [17, 18],
             currentHole: 1,
             scratchScores: Array.from({ length: 19 }, () => [0, 0, 0, 0]),
@@ -389,6 +434,10 @@
         };
 
         const DEFAULT_BASE_DOUBLES = [17, 18];
+
+        // Money Scratch hook (mode code lives in money-scratch.js / money-scratch-app.js)
+        function isMoneyMode() { return !!(window.MSApp && MSApp.active()); }
+        function formatMoneyLocal(v) { return v > 0 ? `+$${v}` : v < 0 ? `-$${Math.abs(v)}` : '$0'; }
         let activeCourseData = null;
         let userCoords = null;
         let lastSearchResults = []; // 최근 검색 결과 저장용
@@ -451,12 +500,12 @@
                 const btn = document.createElement('button');
                 btn.className = 'w-full text-left p-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-xs transition';
                 btn.innerHTML = `
-                        <div class="flex justify-between items-center">
-                            <span class="font-bold text-white">${cName}</span>
-                            ${distText}
-                        </div>
-                        <div class="text-[10px] text-slate-400">${cLoc}</div>
-                    `;
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-white">${cName}</span>
+                                ${distText}
+                            </div>
+                            <div class="text-[10px] text-slate-400">${cLoc}</div>
+                        `;
                 btn.onclick = () => loadCourseDetails(cId, cName, cLoc);
                 container.appendChild(btn);
             });
@@ -524,16 +573,16 @@
 
             // 선택한 1개 코스만 리스트에 축소 표시 + Change 버튼 추가
             container.innerHTML = `
-                    <div class="bg-emerald-950/50 border border-emerald-500/50 rounded-xl p-2.5 flex justify-between items-center">
-                        <div>
-                            <div class="text-xs font-bold text-emerald-400">⛳ ${cName || 'Selected Course'}</div>
-                            ${cLoc ? `<div class="text-[10px] text-slate-400">${cLoc}</div>` : ''}
+                        <div class="bg-emerald-950/50 border border-emerald-500/50 rounded-xl p-2.5 flex justify-between items-center">
+                            <div>
+                                <div class="text-xs font-bold text-emerald-400">⛳ ${cName || 'Selected Course'}</div>
+                                ${cLoc ? `<div class="text-[10px] text-slate-400">${cLoc}</div>` : ''}
+                            </div>
+                            <button onclick="restoreCourseList()" class="text-[10px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1">
+                                Change 🔄
+                            </button>
                         </div>
-                        <button onclick="restoreCourseList()" class="text-[10px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1">
-                            Change 🔄
-                        </button>
-                    </div>
-                `;
+                    `;
 
             try {
                 const [resDetail, resHoles] = await Promise.all([
@@ -691,6 +740,8 @@
                 if (!state.handicaps) state.handicaps = state.players.map(() => 0);
                 if (!state.scratchScores) state.scratchScores = Array.from({ length: 19 }, () => state.players.map(() => 0));
                 if (!state.courseHoles) state.courseHoles = {};
+                if (!state.gameType) state.gameType = 'sticks';
+                if (window.MSApp) MSApp.ensureDefaults();
 
                 document.getElementById('setupScreen').classList.add('hidden');
                 document.getElementById('gameScreen').classList.remove('hidden');
@@ -722,20 +773,20 @@
                 const div = document.createElement('div');
                 div.className = 'flex items-center gap-2';
                 div.innerHTML = `
-                        <span class="text-[11px] font-bold text-slate-500 w-3">${index + 1}</span>
-                        <div class="flex-1 flex items-center bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 focus-within:border-emerald-500">
-                            <input type="text" value="${name}" onfocus="this.select()" onchange="updatePlayerName(${index}, this.value)" placeholder="Enter name"
-                                class="flex-1 bg-transparent text-white text-xs focus:outline-none font-medium">
-                        </div>
-                        <div class="w-16 flex items-center bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 focus-within:border-emerald-500">
-                            <span class="text-[9px] text-slate-500 font-bold mr-1">HCP</span>
-                            <input type="number" value="${hcp}" onfocus="this.select()" onchange="updatePlayerHandicap(${index}, this.value)" placeholder="0"
-                                class="w-full bg-transparent text-white text-xs focus:outline-none font-medium text-center">
-                        </div>
-                        ${state.players.length > 2 ? `
-                            <button onclick="removePlayerInput(${index})" class="text-slate-500 hover:text-rose-400 px-1 py-1 text-xs">✕</button>
-                        ` : '<span class="w-3"></span>'}
-                    `;
+                            <span class="text-[11px] font-bold text-slate-500 w-3">${index + 1}</span>
+                            <div class="flex-1 flex items-center bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 focus-within:border-emerald-500">
+                                <input type="text" value="${name}" onfocus="this.select()" onchange="updatePlayerName(${index}, this.value)" placeholder="Enter name"
+                                    class="flex-1 bg-transparent text-white text-xs focus:outline-none font-medium">
+                            </div>
+                            <div class="w-16 flex items-center bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 focus-within:border-emerald-500">
+                                <span class="text-[9px] text-slate-500 font-bold mr-1">HCP</span>
+                                <input type="number" value="${hcp}" onfocus="this.select()" onchange="updatePlayerHandicap(${index}, this.value)" placeholder="0"
+                                    class="w-full bg-transparent text-white text-xs focus:outline-none font-medium text-center">
+                            </div>
+                            ${state.players.length > 2 ? `
+                                <button onclick="removePlayerInput(${index})" class="text-slate-500 hover:text-rose-400 px-1 py-1 text-xs">✕</button>
+                            ` : '<span class="w-3"></span>'}
+                        `;
                 container.appendChild(div);
             });
 
@@ -774,13 +825,13 @@
             for (let i = 1; i <= 18; i++) {
                 const checked = DEFAULT_BASE_DOUBLES.includes(i) ? 'checked' : '';
                 grid.innerHTML += `
-                        <label class="cursor-pointer">
-                            <input type="checkbox" value="${i}" ${checked} class="peer hidden double-hole-check">
-                            <div class="w-full py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-center text-[11px] font-semibold text-slate-400 peer-checked:bg-emerald-500/20 peer-checked:border-emerald-500 peer-checked:text-emerald-400 hover:border-slate-700">
-                                ${i}
-                            </div>
-                        </label>
-                    `;
+                            <label class="cursor-pointer">
+                                <input type="checkbox" value="${i}" ${checked} class="peer hidden double-hole-check">
+                                <div class="w-full py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-center text-[11px] font-semibold text-slate-400 peer-checked:bg-emerald-500/20 peer-checked:border-emerald-500 peer-checked:text-emerald-400 hover:border-slate-700">
+                                    ${i}
+                                </div>
+                            </label>
+                        `;
             }
         }
 
@@ -796,6 +847,9 @@
                     break;
                 }
             }
+
+            if (window.MSApp) MSApp.readSetup(); else state.gameType = 'sticks';
+            state.title = document.getElementById('gameTitleInput').value.trim() || state.title;
 
             const checks = document.querySelectorAll('.double-hole-check:checked');
             state.baseDoubleHoles = Array.from(checks).map(c => parseInt(c.value));
@@ -850,6 +904,9 @@
         }
 
         function renderHole() {
+            if (isMoneyMode()) { MSApp.renderHole(); return; }
+            document.getElementById('sticksActionButtons').classList.remove('hidden');
+            document.getElementById('scoreSectionLabel').innerText = 'Scratch Scores & Winners';
             const h = state.currentHole;
             document.getElementById('holeDisplay').innerText = `HOLE ${h} / 18`;
 
@@ -886,29 +943,29 @@
                 const hasHcpBadge = bonus > 0;
 
                 container.innerHTML += `
-                        <div class="flex items-center justify-between bg-slate-950 border ${isWinner ? 'border-emerald-500/60 bg-emerald-500/5' : 'border-slate-800'} rounded-lg px-2.5 py-1">
-                            <div class="flex items-center gap-1.5 truncate">
-                                <button onclick="toggleWinnerManual(${pIdx})" class="px-2 py-0.5 rounded-md text-[10px] font-bold transition flex items-center gap-0.5 ${isWinner ? 'bg-emerald-500 text-slate-950 shadow-sm' : 'bg-slate-800 text-slate-400 border border-slate-700 hover:text-white'}">
-                                    WIN
-                                </button>
-                                ${getStickBadgeHTML(stick)}
-                                <span class="font-bold text-white text-xs truncate max-w-[80px]">${pName}</span>
-                                ${hasHcpBadge ? '<span class="text-[10px] font-extrabold text-rose-400 bg-rose-500/10 px-1 rounded">(-1)</span>' : ''}
-                            </div>
-                            <div class="flex items-center gap-1.5">
-                                <div class="flex items-center bg-slate-900 border border-slate-700 px-2 py-0.5 rounded-md">
-                                    <span class="text-[9px] text-slate-400 mr-1 font-bold">Scratch</span>
-                                    <input type="number" value="${scratchVal}" onfocus="this.select()" onchange="updateScratchScore(${pIdx}, this.value)" placeholder="0"
-                                        class="w-7 bg-transparent text-amber-400 text-xs font-black text-center focus:outline-none">
+                            <div class="flex items-center justify-between bg-slate-950 border ${isWinner ? 'border-emerald-500/60 bg-emerald-500/5' : 'border-slate-800'} rounded-lg px-2.5 py-1">
+                                <div class="flex items-center gap-1.5 truncate">
+                                    <button onclick="toggleWinnerManual(${pIdx})" class="px-2 py-0.5 rounded-md text-[10px] font-bold transition flex items-center gap-0.5 ${isWinner ? 'bg-emerald-500 text-slate-950 shadow-sm' : 'bg-slate-800 text-slate-400 border border-slate-700 hover:text-white'}">
+                                        WIN
+                                    </button>
+                                    ${getStickBadgeHTML(stick)}
+                                    <span class="font-bold text-white text-xs truncate max-w-[80px]">${pName}</span>
+                                    ${hasHcpBadge ? '<span class="text-[10px] font-extrabold text-rose-400 bg-rose-500/10 px-1 rounded">(-1)</span>' : ''}
                                 </div>
-                                <div class="flex items-center bg-slate-900 border border-slate-700 px-1.5 py-0.5 rounded-md">
-                                    <span class="text-[9px] text-slate-400 mr-0.5 font-bold">Skin</span>
-                                    <input type="number" value="${skinScore}" onfocus="this.select()" onchange="updateManualSkinScore(${pIdx}, this.value)" placeholder="0"
-                                        class="w-7 bg-transparent text-emerald-400 text-xs font-black text-center focus:outline-none">
+                                <div class="flex items-center gap-1.5">
+                                    <div class="flex items-center bg-slate-900 border border-slate-700 px-2 py-0.5 rounded-md">
+                                        <span class="text-[9px] text-slate-400 mr-1 font-bold">Scratch</span>
+                                        <input type="number" value="${scratchVal}" onfocus="this.select()" onchange="updateScratchScore(${pIdx}, this.value)" placeholder="0"
+                                            class="w-7 bg-transparent text-amber-400 text-xs font-black text-center focus:outline-none">
+                                    </div>
+                                    <div class="flex items-center bg-slate-900 border border-slate-700 px-1.5 py-0.5 rounded-md">
+                                        <span class="text-[9px] text-slate-400 mr-0.5 font-bold">Skin</span>
+                                        <input type="number" value="${skinScore}" onfocus="this.select()" onchange="updateManualSkinScore(${pIdx}, this.value)" placeholder="0"
+                                            class="w-7 bg-transparent text-emerald-400 text-xs font-black text-center focus:outline-none">
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    `;
+                        `;
             });
 
             const inlineBox = document.getElementById('inlineTeamResult');
@@ -992,14 +1049,14 @@
             }
 
             inlineBox.innerHTML = `
-                    <div class="text-[11px] font-semibold text-rose-400">🔴 Red Team (Total: ${redScratchSum})</div>
-                    <div class="text-[10px] text-slate-400 pl-2">${redDetails.join(' | ') || 'None'}</div>
-                    <div class="text-[11px] font-semibold text-emerald-400 mt-1">🟢 Green Team (Total: ${greenScratchSum})</div>
-                    <div class="text-[10px] text-slate-400 pl-2">${greenDetails.join(' | ') || 'None'}</div>
-                    <div class="pt-1.5 mt-1 border-t border-slate-800 text-center text-xs">
-                        ${resultMsg}
-                    </div>
-                `;
+                        <div class="text-[11px] font-semibold text-rose-400">🔴 Red Team (Total: ${redScratchSum})</div>
+                        <div class="text-[10px] text-slate-400 pl-2">${redDetails.join(' | ') || 'None'}</div>
+                        <div class="text-[11px] font-semibold text-emerald-400 mt-1">🟢 Green Team (Total: ${greenScratchSum})</div>
+                        <div class="text-[10px] text-slate-400 pl-2">${greenDetails.join(' | ') || 'None'}</div>
+                        <div class="pt-1.5 mt-1 border-t border-slate-800 text-center text-xs">
+                            ${resultMsg}
+                        </div>
+                    `;
             inlineBox.classList.remove('hidden');
         }
 
@@ -1147,11 +1204,11 @@
             const h = state.currentHole;
 
             if (dir > 0) {
-                const hasScore = state.players.some((_, idx) => (state.scores[h][idx] || 0) > 0);
-                const isTie = state.ties[h];
+                const hasScore = isMoneyMode() ? MSApp.holeComplete(h) : state.players.some((_, idx) => (state.scores[h][idx] || 0) > 0);
+                const isTie = isMoneyMode() ? false : state.ties[h];
 
                 if (!hasScore && !isTie) {
-                    const confirmMove = confirm("No score entered for this hole. Move to next hole?");
+                    const confirmMove = confirm(isMoneyMode() ? "Not all scores entered. No money is counted for this hole. Move to next hole?" : "No score entered for this hole. Move to next hole?");
                     if (!confirmMove) return;
                 }
             }
@@ -1179,7 +1236,12 @@
             holeText.innerText = `HOLE ${targetHole}`;
             holeInfoText.innerText = `Par ${holeInfo.par} | HCP Index ${holeInfo.handicapIndex}`;
 
-            if (mult === 1) multText.innerText = "REGULAR HOLE (1pt)";
+            if (isMoneyMode()) {
+                const t = MSApp.transitionText(targetHole);
+                holeInfoText.innerText = t.info;
+                multText.innerText = t.mult;
+            }
+            else if (mult === 1) multText.innerText = "REGULAR HOLE (1pt)";
             else if (mult === 2) multText.innerText = "🔥 DOUBLE HOLE (2pts)";
             else multText.innerText = `🚨🚨 ${mult}x MULTIPLIER (${mult}pts)`;
 
@@ -1212,6 +1274,8 @@
         }
 
         function renderLiveTotals() {
+            if (isMoneyMode()) { MSApp.renderLive(); return; }
+            document.getElementById('liveTotalsLabel').innerText = '📊 Live Total Points';
             const { totals, playedCount } = calculateTotals();
             document.getElementById('completedHolesCount').innerText = `${playedCount} / 18 Played`;
 
@@ -1224,16 +1288,16 @@
                 const stick = currentHoleSticks[pIdx];
 
                 container.innerHTML += `
-                        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2 flex justify-between items-center">
-                            <div class="flex items-center gap-1.5 truncate">
-                                ${getStickBadgeHTML(stick)}
-                                <span class="text-xs font-semibold text-slate-300 truncate">${pName}</span>
+                            <div class="bg-slate-950 border border-slate-800 rounded-lg p-2 flex justify-between items-center">
+                                <div class="flex items-center gap-1.5 truncate">
+                                    ${getStickBadgeHTML(stick)}
+                                    <span class="text-xs font-semibold text-slate-300 truncate">${pName}</span>
+                                </div>
+                                <span class="text-xs font-bold ${tot > 0 ? 'text-emerald-400' : 'text-slate-400'}">
+                                    ${tot} pts
+                                </span>
                             </div>
-                            <span class="text-xs font-bold ${tot > 0 ? 'text-emerald-400' : 'text-slate-400'}">
-                                ${tot} pts
-                            </span>
-                        </div>
-                    `;
+                        `;
             });
         }
 
@@ -1301,6 +1365,7 @@
         });
 
         function renderMatrixTable() {
+            if (isMoneyMode()) { MSApp.renderMatrix(); return; }
             const { totals, scratchTotals } = calculateTotals();
             const standingsContainer = document.getElementById('modalStandings');
             standingsContainer.innerHTML = '';
@@ -1310,19 +1375,19 @@
 
             ranked.forEach((item, rIdx) => {
                 standingsContainer.innerHTML += `
-                        <div class="flex justify-between items-center bg-slate-800/30 border border-slate-800/40 px-2.5 py-1.5 rounded-lg text-xs">
-                            <span class="text-slate-300 truncate font-semibold"><strong class="text-slate-500 mr-1">#${rIdx + 1}</strong>${item.name}</span>
-                            <span class="font-bold ${item.pts > 0 ? 'text-emerald-400' : 'text-slate-400'}">${item.pts} pts</span>
-                        </div>
-                    `;
+                            <div class="flex justify-between items-center bg-slate-800/30 border border-slate-800/40 px-2.5 py-1.5 rounded-lg text-xs">
+                                <span class="text-slate-300 truncate font-semibold"><strong class="text-slate-500 mr-1">#${rIdx + 1}</strong>${item.name}</span>
+                                <span class="font-bold ${item.pts > 0 ? 'text-emerald-400' : 'text-slate-400'}">${item.pts} pts</span>
+                            </div>
+                        `;
             });
 
             const headerRow = document.getElementById('matrixHeaderRow');
             headerRow.innerHTML = `
-                    <th class="py-1.5 px-1 font-medium w-10 text-center">Hole</th>
-                    <th class="py-1.5 px-1 font-medium text-center">Par/HDCP</th>
-                    <th class="py-1.5 px-1 font-medium text-center">Mult</th>
-                ` + state.players.map(p => `<th class="py-1.5 px-1 font-medium text-right truncate max-w-[60px] pr-1">${p}</th>`).join('');
+                        <th class="py-1.5 px-1 font-medium w-10 text-center">Hole</th>
+                        <th class="py-1.5 px-1 font-medium text-center">Par/HDCP</th>
+                        <th class="py-1.5 px-1 font-medium text-center">Mult</th>
+                    ` + state.players.map(p => `<th class="py-1.5 px-1 font-medium text-right truncate max-w-[60px] pr-1">${p}</th>`).join('');
 
             const tbody = document.getElementById('matrixTableBody');
             tbody.innerHTML = '';
@@ -1335,30 +1400,30 @@
                     const skinPts = state.scores[h][pIdx] || 0;
                     const scratchVal = (state.scratchScores && state.scratchScores[h]) ? (state.scratchScores[h][pIdx] || 0) : 0;
                     return `
-                            <td class="py-1 px-0.5 text-center font-mono align-middle">
-                                <div class="flex flex-col items-center justify-center leading-tight">
-                                    <span class="text-amber-400 font-extrabold text-[11px]">[${scratchVal}]</span>
-                                    ${skinPts > 0
+                                <td class="py-1 px-0.5 text-center font-mono align-middle">
+                                    <div class="flex flex-col items-center justify-center leading-tight">
+                                        <span class="text-amber-400 font-extrabold text-[11px]">[${scratchVal}]</span>
+                                        ${skinPts > 0
                             ? `<span class="text-emerald-400 font-black text-[10px]">+${skinPts}</span>`
                             : `<span class="opacity-0 font-black text-[10px] pointer-events-none">+0</span>`
                         }
-                                </div>
-                            </td>
-                        `;
+                                    </div>
+                                </td>
+                            `;
                 }).join('');
 
                 tbody.innerHTML += `
-                        <tr class="${state.currentHole === h ? 'bg-emerald-500/10' : 'hover:bg-slate-800/20'} transition-colors">
-                            <td class="py-1.5 px-1 font-medium text-slate-300 text-center">H${h}</td>
-                            <td class="py-1.5 px-1 text-center text-slate-400 font-mono text-[10px]">
-                                <span class="text-slate-200">P${holeInfo.par}</span>
-                                <span class="text-slate-600 mx-0.5">/</span>
-                                <span class="text-slate-400">${holeInfo.handicapIndex}</span>
-                            </td>
-                            <td class="py-1.5 px-1 text-center font-bold ${mult > 1 ? 'text-amber-400' : 'text-slate-600'}">${mult}x</td>
-                            ${playerCells}
-                        </tr>
-                    `;
+                            <tr class="${state.currentHole === h ? 'bg-emerald-500/10' : 'hover:bg-slate-800/20'} transition-colors">
+                                <td class="py-1.5 px-1 font-medium text-slate-300 text-center">H${h}</td>
+                                <td class="py-1.5 px-1 text-center text-slate-400 font-mono text-[10px]">
+                                    <span class="text-slate-200">P${holeInfo.par}</span>
+                                    <span class="text-slate-600 mx-0.5">/</span>
+                                    <span class="text-slate-400">${holeInfo.handicapIndex}</span>
+                                </td>
+                                <td class="py-1.5 px-1 text-center font-bold ${mult > 1 ? 'text-amber-400' : 'text-slate-600'}">${mult}x</td>
+                                ${playerCells}
+                            </tr>
+                        `;
             }
 
             const tfoot = document.getElementById('matrixTableFooter');
@@ -1370,21 +1435,22 @@
             }).join('');
 
             tfoot.innerHTML = `
-                    <tr>
-                        <td class="py-2 px-1 text-slate-300 font-bold" colspan="3">Scratch Total</td>
-                        ${scratchTotalCells}
-                    </tr>
-                    <tr>
-                        <td class="py-2 px-1 text-slate-300 font-bold" colspan="3">Skin Points Total</td>
-                        ${skinTotalCells}
-                    </tr>
-                `;
+                        <tr>
+                            <td class="py-2 px-1 text-slate-300 font-bold" colspan="3">Scratch Total</td>
+                            ${scratchTotalCells}
+                        </tr>
+                        <tr>
+                            <td class="py-2 px-1 text-slate-300 font-bold" colspan="3">Skin Points Total</td>
+                            ${skinTotalCells}
+                        </tr>
+                    `;
         }
 
         function showResults() {
             document.getElementById('gameScreen').classList.add('hidden');
             document.getElementById('resultScreen').classList.remove('hidden');
             document.getElementById('resultGameTitle').innerText = state.title;
+            if (isMoneyMode()) { MSApp.showResults(); return; }
 
             const { totals } = calculateTotals();
             const ranked = state.players.map((name, idx) => ({ name, points: totals[idx] })).sort((a, b) => b.points - a.points);
@@ -1395,23 +1461,23 @@
             ranked.forEach((item, index) => {
                 const isWinner = index === 0 && item.points > 0;
                 container.innerHTML += `
-                        <div class="bg-slate-900 border ${isWinner ? 'border-amber-500/50 bg-amber-500/5' : 'border-slate-800'} rounded-xl p-3 flex justify-between items-center">
-                            <div class="flex items-center space-x-2.5">
-                                <span class="text-base font-black ${index === 0 ? 'text-amber-400' : 'text-slate-500'}">#${index + 1}</span>
-                                <h3 class="font-bold text-white text-sm">${item.name}</h3>
+                            <div class="bg-slate-900 border ${isWinner ? 'border-amber-500/50 bg-amber-500/5' : 'border-slate-800'} rounded-xl p-3 flex justify-between items-center">
+                                <div class="flex items-center space-x-2.5">
+                                    <span class="text-base font-black ${index === 0 ? 'text-amber-400' : 'text-slate-500'}">#${index + 1}</span>
+                                    <h3 class="font-bold text-white text-sm">${item.name}</h3>
+                                </div>
+                                <span class="text-xl font-black ${item.points > 0 ? 'text-emerald-400' : 'text-slate-400'}">
+                                    ${item.points} pts
+                                </span>
                             </div>
-                            <span class="text-xl font-black ${item.points > 0 ? 'text-emerald-400' : 'text-slate-400'}">
-                                ${item.points} pts
-                            </span>
-                        </div>
-                    `;
+                        `;
             });
 
             saveMatchToHistory(ranked);
             localStorage.removeItem('tvpc_golf_active_game');
         }
 
-        function saveMatchToHistory(ranked) {
+        function saveMatchToHistory(ranked, extra = {}) {
             let historyList = [];
             try {
                 historyList = JSON.parse(localStorage.getItem('tvpc_golf_history') || '[]');
@@ -1423,7 +1489,9 @@
                 id: Date.now(),
                 date: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
                 title: state.title,
-                standings: ranked
+                standings: ranked,
+                money: !!extra.money,
+                transfers: extra.transfers || []
             };
 
             historyList.unshift(newRecord);
@@ -1450,27 +1518,28 @@
                 const winners = item.standings.filter(s => s.points === item.standings[0].points && s.points > 0);
                 const winnerText = winners.length > 0 ? winners.map(w => w.name).join(', ') : 'No Winner';
                 const standingsHTML = item.standings.map((s, idx) => `
-                        <div class="flex justify-between items-center text-[11px] py-0.5">
-                            <span class="text-slate-400">${idx + 1}. ${s.name}</span>
-                            <span class="font-bold ${s.points > 0 ? 'text-emerald-400' : 'text-slate-500'}">${s.points} pts</span>
-                        </div>
-                    `).join('');
+                            <div class="flex justify-between items-center text-[11px] py-0.5">
+                                <span class="text-slate-400">${idx + 1}. ${s.name}</span>
+                                <span class="font-bold ${s.points > 0 ? 'text-emerald-400' : (item.money && s.points < 0) ? 'text-rose-400' : 'text-slate-500'}">${item.money ? formatMoneyLocal(s.points) : s.points + ' pts'}</span>
+                            </div>
+                        `).join('');
 
                 container.innerHTML += `
-                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1.5">
-                            <div class="flex justify-between items-start">
-                                <div>
-                                    <h3 class="font-bold text-white text-xs">${item.title}</h3>
-                                    <p class="text-[10px] text-slate-500">${item.date}</p>
+                            <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <h3 class="font-bold text-white text-xs">${item.title}</h3>
+                                        <p class="text-[10px] text-slate-500">${item.date}</p>
+                                    </div>
+                                    <button onclick="deleteHistoryItem(${item.id})" class="text-slate-600 hover:text-rose-400 text-xs px-1 py-0.5">✕</button>
                                 </div>
-                                <button onclick="deleteHistoryItem(${item.id})" class="text-slate-600 hover:text-rose-400 text-xs px-1 py-0.5">✕</button>
+                                <div class="text-xs bg-slate-950 p-2 rounded-lg border border-slate-800/80">
+                                    <p class="text-[10px] text-amber-400 font-bold mb-1">🏆 ${winnerText}</p>
+                                    <div class="divide-y divide-slate-800/40">${standingsHTML}</div>
+                                    ${item.money && item.transfers && item.transfers.length ? `<div class="mt-1 pt-1 border-t border-slate-800 text-[10px] text-slate-300">💸 ${item.transfers.join(' · ')}</div>` : ''}
+                                </div>
                             </div>
-                            <div class="text-xs bg-slate-950 p-2 rounded-lg border border-slate-800/80">
-                                <p class="text-[10px] text-amber-400 font-bold mb-1">🏆 ${winnerText}</p>
-                                <div class="divide-y divide-slate-800/40">${standingsHTML}</div>
-                            </div>
-                        </div>
-                    `;
+                        `;
             });
         }
 
