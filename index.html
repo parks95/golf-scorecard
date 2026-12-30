@@ -128,24 +128,24 @@
                     <div class="grid grid-cols-3 gap-2">
                         <label class="cursor-pointer block">
                             <input type="radio" name="gameType" value="sticks" checked onchange="onGameTypeSetup()" class="mode-option-input hidden">
-                            <div class="mode-option-card w-full p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-center transition">
-                                <div class="text-[11px] font-bold mb-0.5">🎲 Golf Sticks</div>
-                                <div class="text-[9px] text-slate-400 leading-tight">Team draw, points</div>
-                            </div>
+                            <span class="block mode-option-card w-full p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-center transition">
+                                <span class="block text-[11px] font-bold mb-0.5">🎲 Golf Sticks</span>
+                                <span class="block text-[9px] text-slate-400 leading-tight">Team draw, points</span>
+                            </span>
                         </label>
                         <label class="cursor-pointer block">
                             <input type="radio" name="gameType" value="points" onchange="onGameTypeSetup()" class="mode-option-input hidden">
-                            <div class="mode-option-card w-full p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-center transition">
-                                <div class="text-[11px] font-bold mb-0.5">🎯 Stroke Points</div>
-                                <div class="text-[9px] text-slate-400 leading-tight">Points per stroke vs everyone</div>
-                            </div>
+                            <span class="block mode-option-card w-full p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-center transition">
+                                <span class="block text-[11px] font-bold mb-0.5">🎯 Stroke Points</span>
+                                <span class="block text-[9px] text-slate-400 leading-tight">Points per stroke vs everyone</span>
+                            </span>
                         </label>
                         <label class="cursor-pointer block">
                             <input type="radio" name="gameType" value="skins" onchange="onGameTypeSetup()" class="mode-option-input hidden">
-                            <div class="mode-option-card w-full p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-center transition">
-                                <div class="text-[11px] font-bold mb-0.5">🏅 Stroke Skins</div>
-                                <div class="text-[9px] text-slate-400 leading-tight">Sole low score takes the hole</div>
-                            </div>
+                            <span class="block mode-option-card w-full p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-center transition">
+                                <span class="block text-[11px] font-bold mb-0.5">🏅 Stroke Skins</span>
+                                <span class="block text-[9px] text-slate-400 leading-tight">Sole low score takes the hole</span>
+                            </span>
                         </label>
                     </div>
                 </div>
@@ -190,17 +190,17 @@
                     <div class="grid grid-cols-2 gap-2">
                         <label class="cursor-pointer block">
                             <input type="radio" name="gameMode" value="add" class="mode-option-input hidden">
-                            <div class="mode-option-card w-full p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-center transition">
-                                <div class="text-[11px] font-bold mb-0.5">➕ Cumulative</div>
-                                <div class="text-[9px] text-slate-400 leading-tight">Add previous tied hole points</div>
-                            </div>
+                            <span class="block mode-option-card w-full p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-center transition">
+                                <span class="block text-[11px] font-bold mb-0.5">➕ Cumulative</span>
+                                <span class="block text-[9px] text-slate-400 leading-tight">Add previous tied hole points</span>
+                            </span>
                         </label>
                         <label class="cursor-pointer block">
                             <input type="radio" name="gameMode" value="multiply" checked class="mode-option-input hidden">
-                            <div class="mode-option-card w-full p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-center transition">
-                                <div class="text-[11px] font-bold mb-0.5">✖️ Double Always</div>
-                                <div class="text-[9px] text-slate-400 leading-tight">Multiply x2 for each tied hole</div>
-                            </div>
+                            <span class="block mode-option-card w-full p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-center transition">
+                                <span class="block text-[11px] font-bold mb-0.5">✖️ Double Always</span>
+                                <span class="block text-[9px] text-slate-400 leading-tight">Multiply x2 for each tied hole</span>
+                            </span>
                         </label>
                     </div>
                 </div>
@@ -881,9 +881,9 @@
                 grid.innerHTML += `
                         <label class="cursor-pointer">
                             <input type="checkbox" value="${i}" ${checked} class="peer hidden double-hole-check">
-                            <div class="w-full py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-center text-[11px] font-semibold text-slate-400 peer-checked:bg-emerald-500/20 peer-checked:border-emerald-500 peer-checked:text-emerald-400 hover:border-slate-700">
+                            <span class="block w-full py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-center text-[11px] font-semibold text-slate-400 peer-checked:bg-emerald-500/20 peer-checked:border-emerald-500 peer-checked:text-emerald-400 hover:border-slate-700">
                                 ${i}
-                            </div>
+                            </span>
                         </label>
                     `;
             }
