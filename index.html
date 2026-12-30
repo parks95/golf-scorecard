@@ -110,7 +110,7 @@
 
                 <div>
                     <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">Game Title</label>
-                    <input type="text" id="gameTitleInput" value="BirdieBro" onfocus="this.select()" placeholder="Enter Game Title" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500 font-medium">
+                    <input type="text" id="gameTitleInput" value="" onfocus="this.select()" placeholder="Auto: date + course" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500 font-medium">
                 </div>
 
                 <div>
@@ -493,7 +493,34 @@
         let userCoords = null;
         let lastSearchResults = []; // 최근 검색 결과 저장용
 
+        // Auto game title: short date, plus a shortened course name when a course is applied.
+        let lastAutoTitle = '';
+        function shortCourseName(name) {
+            if (!name) return '';
+            let n = String(name)
+                .replace(/\b(golf\s*(&|and)\s*country\s*club|country\s*club|golf\s*club|golf\s*course|golf\s*links|golf\s*resort|golf\s*center|g\.?c\.?|c\.?c\.?)\b/gi, '')
+                .replace(/[\s,\-–·]+$/, '').replace(/\s{2,}/g, ' ').trim();
+            if (!n) n = String(name).trim();
+            if (n.length > 20) n = n.slice(0, 20).replace(/\s+\S*$/, '') + '…';
+            return n;
+        }
+        function autoGameTitle() {
+            const d = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            const c = shortCourseName(state.courseName);
+            return c ? `${d} · ${c}` : d;
+        }
+        function refreshAutoTitle() {
+            const input = document.getElementById('gameTitleInput');
+            if (!input) return;
+            const cur = input.value.trim();
+            if (!cur || cur === lastAutoTitle || cur === 'BirdieBro') {
+                lastAutoTitle = autoGameTitle();
+                input.value = lastAutoTitle;
+            }
+        }
+
         window.onload = () => {
+            refreshAutoTitle();
             renderSetupPlayers();
             renderDoubleHolesGrid();
             hideMissingModes();
@@ -747,6 +774,7 @@
             alert(`✅ Course Data Applied!\n\nCourse: ${state.courseName}\nTee: ${teeName}\n18-Hole Par & HCP Data Ready.`);
 
             closeCourseModal();
+            refreshAutoTitle();
             document.getElementById('teeSelectContainer').classList.add('hidden');
             document.getElementById('courseSearchResults').innerHTML = '';
             document.getElementById('courseSearchInput').value = '';
@@ -903,7 +931,7 @@
             }
 
             { const app = modeApp(selectedGameType()); if (app) app.readSetup(); else state.gameType = 'sticks'; }
-            state.title = document.getElementById('gameTitleInput').value.trim() || state.title;
+            state.title = document.getElementById('gameTitleInput').value.trim() || autoGameTitle();
 
             const checks = document.querySelectorAll('.double-hole-check:checked');
             state.baseDoubleHoles = Array.from(checks).map(c => parseInt(c.value));
@@ -1388,6 +1416,7 @@
             document.getElementById('headerGameTitle').innerText = "BirdieBro";
             document.getElementById('headerCourseSub').innerText = "No course selected";
             document.getElementById('setupCourseText').innerText = state.courseName ? `${state.courseName}` : "No course selected (Tap ⛳ Course above)";
+            refreshAutoTitle();
             checkActiveGameExists();
         }
 
