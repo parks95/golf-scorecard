@@ -125,19 +125,26 @@
 
                 <div class="bg-slate-900/80 p-3 border border-slate-800 rounded-xl space-y-1.5">
                     <label class="block text-[11px] font-semibold uppercase text-slate-400">Game Mode</label>
-                    <div class="grid grid-cols-2 gap-2">
+                    <div class="grid grid-cols-3 gap-2">
                         <label class="cursor-pointer block">
-                            <input type="radio" name="gameType" value="sticks" checked onchange="window.MSApp && MSApp.onGameTypeChange()" class="mode-option-input hidden">
+                            <input type="radio" name="gameType" value="sticks" checked onchange="onGameTypeSetup()" class="mode-option-input hidden">
                             <div class="mode-option-card w-full p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-center transition">
                                 <div class="text-[11px] font-bold mb-0.5">🎲 Golf Sticks</div>
                                 <div class="text-[9px] text-slate-400 leading-tight">Team draw, points</div>
                             </div>
                         </label>
                         <label class="cursor-pointer block">
-                            <input type="radio" name="gameType" value="points" onchange="window.MSApp && MSApp.onGameTypeChange()" class="mode-option-input hidden">
+                            <input type="radio" name="gameType" value="points" onchange="onGameTypeSetup()" class="mode-option-input hidden">
                             <div class="mode-option-card w-full p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-center transition">
                                 <div class="text-[11px] font-bold mb-0.5">🎯 Stroke Points</div>
                                 <div class="text-[9px] text-slate-400 leading-tight">Points per stroke vs everyone</div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer block">
+                            <input type="radio" name="gameType" value="skins" onchange="onGameTypeSetup()" class="mode-option-input hidden">
+                            <div class="mode-option-card w-full p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-center transition">
+                                <div class="text-[11px] font-bold mb-0.5">🏅 Stroke Skins</div>
+                                <div class="text-[9px] text-slate-400 leading-tight">Sole low score takes the hole</div>
                             </div>
                         </label>
                     </div>
@@ -150,12 +157,30 @@
                             <option value="1">1 pt</option><option value="2" selected>2 pts</option><option value="3">3 pts</option><option value="4">4 pts</option><option value="5">5 pts</option><option value="6">6 pts</option><option value="7">7 pts</option><option value="8">8 pts</option><option value="9">9 pts</option><option value="10">10 pts</option>
                         </select>
                     </div>
-                    <div class="text-[11px] font-semibold uppercase text-slate-400 pt-1">Rules</div>
+                </div>
+
+                <div id="skinsSettingsBlock" class="hidden bg-slate-900/80 p-3 border border-slate-800 rounded-xl space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-[11px] font-semibold uppercase text-slate-400">Skin per Hole</label>
+                        <select id="unitSkinSelect" onchange="window.SSApp && SSApp.onSkinChange()" class="bg-slate-950 text-white text-sm font-bold border border-slate-700 rounded-lg px-2 py-1 focus:outline-none focus:border-emerald-500">
+                            <option value="1">1 pt</option><option value="2" selected>2 pts</option><option value="3">3 pts</option><option value="4">4 pts</option><option value="5">5 pts</option><option value="6">6 pts</option><option value="7">7 pts</option><option value="8">8 pts</option><option value="9">9 pts</option><option value="10">10 pts</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label class="block text-[11px] font-semibold uppercase text-slate-400">Pot Total (pts)</label>
+                        <input id="potTotalInput" type="number" min="0" value="36" oninput="window.SSApp && SSApp.onPotInput()" onfocus="this.select()" class="w-20 bg-slate-950 text-white text-sm font-bold border border-slate-700 rounded-lg px-2 py-1 text-center focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div id="potPerPlayer" class="text-[11px] text-emerald-400 font-semibold text-right">Per player: 9 pts</div>
+                    <div class="text-[9px] text-slate-500 leading-snug">Sole low score (HCP net) takes the skin. Ties carry over. Pot left is shared equally at the end.</div>
+                </div>
+
+                <div id="modeRulesBlock" class="hidden bg-slate-900/80 p-3 border border-slate-800 rounded-xl space-y-1.5">
+                    <div class="text-[11px] font-semibold uppercase text-slate-400">Rules</div>
                     <div class="space-y-1">
-                        <label class="flex items-start gap-2 text-[11px] text-slate-200"><input type="checkbox" id="rulePress" checked class="mt-0.5 accent-emerald-500"><span><b>🔥 Press</b> <span class="text-slate-400">Next hole +1 pt per stroke (stacks): birdie or better, triple or worse, or all square on HCP net</span></span></label>
-                        <label class="flex items-start gap-2 text-[11px] text-slate-200"><input type="checkbox" id="ruleNear" checked onchange="MSApp.onRuleChange()" class="mt-0.5 accent-emerald-500"><span><b>📍 Near (Par 3)</b> <span class="text-slate-400">Par or better -1, bogey or worse +1, points only</span></span></label>
+                        <label class="flex items-start gap-2 text-[11px] text-slate-200"><input type="checkbox" id="rulePress" checked class="mt-0.5 accent-emerald-500"><span><b>🔥 Press</b> <span class="text-slate-400">Next hole +1 pt (stacks): birdie or better, triple or worse, or all square on HCP net</span></span></label>
+                        <label class="flex items-start gap-2 text-[11px] text-slate-200"><input type="checkbox" id="ruleNear" checked onchange="onRuleSetup()" class="mt-0.5 accent-emerald-500"><span><b>📍 Near (Par 3)</b> <span class="text-slate-400">Par or better -1, bogey or worse +1, game score only</span></span></label>
                         <label class="flex items-start gap-2 text-[11px] text-slate-200"><input type="checkbox" id="ruleEraser" class="mt-0.5 accent-emerald-500"><span><b>🧽 Eraser (Par 3)</b> <span class="text-slate-400">Missed the green but made par or better: cancels the near bonus (near penalty still applies)</span></span></label>
-                        <label class="flex items-start gap-2 text-[11px] text-slate-200"><input type="checkbox" id="ruleLongest" class="mt-0.5 accent-emerald-500"><span><b>🚀 Longest (Par 5)</b> <span class="text-slate-400">Longest drive on the fairway: par or better -1, bogey or worse +1, points only</span></span></label>
+                        <label class="flex items-start gap-2 text-[11px] text-slate-200"><input type="checkbox" id="ruleLongest" class="mt-0.5 accent-emerald-500"><span><b>🚀 Longest (Par 5)</b> <span class="text-slate-400">Longest drive on the fairway: par or better -1, bogey or worse +1, game score only</span></span></label>
                     </div>
                     <div class="text-[9px] text-slate-500 leading-snug">🎯 HCP strokes by course HCP index.</div>
                 </div>
@@ -409,8 +434,11 @@
 
     </div>
 
+    <script src="golf-options.js"></script>
     <script src="stroke-points.js"></script>
     <script src="stroke-points-app.js"></script>
+    <script src="stroke-skins.js"></script>
+    <script src="stroke-skins-app.js"></script>
     <script>
         let state = {
             title: "BirdieBro",
@@ -433,8 +461,33 @@
 
         const DEFAULT_BASE_DOUBLES = [17, 18];
 
-        // Stroke Points hook (mode code lives in stroke-points.js / stroke-points-app.js)
-        function isPointsMode() { return !!(window.MSApp && MSApp.active()); }
+        // Game mode hooks. Mode code lives in separate files:
+        //   golf-options.js (shared), stroke-points.js + stroke-points-app.js (MSApp), stroke-skins.js + stroke-skins-app.js (SSApp).
+        // modeApp() returns the active mode adapter, or null for Golf Sticks / missing files.
+        function modeApp(type) { const t = type || state.gameType; return t === 'points' ? (window.MSApp || null) : t === 'skins' ? (window.SSApp || null) : null; }
+        function isPointsMode() { return !!modeApp(); }
+        function selectedGameType() { const s = document.querySelector('input[name="gameType"]:checked'); return s ? s.value : 'sticks'; }
+        function onRuleSetup() {
+            const near = document.getElementById('ruleNear'), eraser = document.getElementById('ruleEraser');
+            if (!near || !eraser) return;
+            eraser.disabled = !near.checked;
+            if (!near.checked) eraser.checked = false;
+            eraser.closest('label').classList.toggle('opacity-40', !near.checked);
+        }
+        function onGameTypeSetup() {
+            const t = selectedGameType();
+            const show = (id, on) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !on); };
+            show('pointsSettingsBlock', t === 'points');
+            show('skinsSettingsBlock', t === 'skins');
+            show('modeRulesBlock', t !== 'sticks');
+            show('carryoverBlock', t === 'sticks');
+            show('doubleHolesBlock', t === 'sticks');
+            onRuleSetup();
+            if (t === 'skins' && window.SSApp) SSApp.updatePotInfo();
+        }
+        function hideMissingModes() {
+            ['points', 'skins'].forEach(t => { if (!modeApp(t)) { const i = document.querySelector(`input[name="gameType"][value="${t}"]`); if (i) i.closest('label').classList.add('hidden'); } });
+        }
         function formatPointsLocal(v) { return v > 0 ? `+${v} pts` : v < 0 ? `-${Math.abs(v)} pts` : '0 pts'; }
         let activeCourseData = null;
         let userCoords = null;
@@ -443,6 +496,7 @@
         window.onload = () => {
             renderSetupPlayers();
             renderDoubleHolesGrid();
+            hideMissingModes();
             checkActiveGameExists();
         };
 
@@ -740,6 +794,7 @@
                 if (!state.courseHoles) state.courseHoles = {};
                 if (!state.gameType) state.gameType = 'sticks';
                 if (window.MSApp) MSApp.ensureDefaults();
+                if (window.SSApp) SSApp.ensureDefaults();
 
                 document.getElementById('setupScreen').classList.add('hidden');
                 document.getElementById('gameScreen').classList.remove('hidden');
@@ -789,6 +844,7 @@
             });
 
             document.getElementById('btnAddPlayer').style.display = state.players.length >= 4 ? 'none' : 'flex';
+            if (window.SSApp) SSApp.updatePotInfo();
         }
 
         function updatePlayerName(index, val) {
@@ -846,7 +902,7 @@
                 }
             }
 
-            if (window.MSApp) MSApp.readSetup(); else state.gameType = 'sticks';
+            { const app = modeApp(selectedGameType()); if (app) app.readSetup(); else state.gameType = 'sticks'; }
             state.title = document.getElementById('gameTitleInput').value.trim() || state.title;
 
             const checks = document.querySelectorAll('.double-hole-check:checked');
@@ -902,7 +958,7 @@
         }
 
         function renderHole() {
-            if (isPointsMode()) { MSApp.renderHole(); return; }
+            if (isPointsMode()) { modeApp().renderHole(); return; }
             document.getElementById('sticksActionButtons').classList.remove('hidden');
             document.getElementById('scoreSectionLabel').innerText = 'Scratch Scores & Winners';
             const h = state.currentHole;
@@ -1202,11 +1258,11 @@
             const h = state.currentHole;
 
             if (dir > 0) {
-                const hasScore = isPointsMode() ? MSApp.holeComplete(h) : state.players.some((_, idx) => (state.scores[h][idx] || 0) > 0);
+                const hasScore = isPointsMode() ? modeApp().holeComplete(h) : state.players.some((_, idx) => (state.scores[h][idx] || 0) > 0);
                 const isTie = isPointsMode() ? false : state.ties[h];
 
                 if (!hasScore && !isTie) {
-                    const confirmMove = confirm(isPointsMode() ? "Not all scores entered. No points are counted for this hole. Move to next hole?" : "No score entered for this hole. Move to next hole?");
+                    const confirmMove = confirm(isPointsMode() ? modeApp().incompleteText : "No score entered for this hole. Move to next hole?");
                     if (!confirmMove) return;
                 }
             }
@@ -1235,7 +1291,7 @@
             holeInfoText.innerText = `Par ${holeInfo.par} | HCP Index ${holeInfo.handicapIndex}`;
 
             if (isPointsMode()) {
-                const t = MSApp.transitionText(targetHole);
+                const t = modeApp().transitionText(targetHole);
                 holeInfoText.innerText = t.info;
                 multText.innerText = t.mult;
             }
@@ -1272,7 +1328,7 @@
         }
 
         function renderLiveTotals() {
-            if (isPointsMode()) { MSApp.renderLive(); return; }
+            if (isPointsMode()) { modeApp().renderLive(); return; }
             document.getElementById('liveTotalsLabel').innerText = '📊 Live Total Points';
             const { totals, playedCount } = calculateTotals();
             document.getElementById('completedHolesCount').innerText = `${playedCount} / 18 Played`;
@@ -1363,7 +1419,7 @@
         });
 
         function renderMatrixTable() {
-            if (isPointsMode()) { MSApp.renderMatrix(); return; }
+            if (isPointsMode()) { modeApp().renderMatrix(); return; }
             const { totals, scratchTotals } = calculateTotals();
             const standingsContainer = document.getElementById('modalStandings');
             standingsContainer.innerHTML = '';
@@ -1448,7 +1504,7 @@
             document.getElementById('gameScreen').classList.add('hidden');
             document.getElementById('resultScreen').classList.remove('hidden');
             document.getElementById('resultGameTitle').innerText = state.title;
-            if (isPointsMode()) { MSApp.showResults(); return; }
+            if (isPointsMode()) { modeApp().showResults(); return; }
 
             const { totals } = calculateTotals();
             const ranked = state.players.map((name, idx) => ({ name, points: totals[idx] })).sort((a, b) => b.points - a.points);
@@ -1489,6 +1545,7 @@
                 title: state.title,
                 standings: ranked,
                 points: !!(extra.points || extra.money),
+                skins: !!extra.skins,
                 transfers: extra.transfers || []
             };
 
@@ -1518,7 +1575,7 @@
                 const standingsHTML = item.standings.map((s, idx) => `
                         <div class="flex justify-between items-center text-[11px] py-0.5">
                             <span class="text-slate-400">${idx + 1}. ${s.name}</span>
-                            <span class="font-bold ${s.points > 0 ? 'text-emerald-400' : ((item.points || item.money) && s.points < 0) ? 'text-rose-400' : 'text-slate-500'}">${(item.points || item.money) ? formatPointsLocal(s.points) : s.points + ' pts'}</span>
+                            <span class="font-bold ${s.points > 0 ? 'text-emerald-400' : ((item.points || item.money || item.skins) && s.points < 0) ? 'text-rose-400' : 'text-slate-500'}">${(item.points || item.money || item.skins) ? formatPointsLocal(s.points) : s.points + ' pts'}</span>
                         </div>
                     `).join('');
 
@@ -1534,7 +1591,7 @@
                             <div class="text-xs bg-slate-950 p-2 rounded-lg border border-slate-800/80">
                                 <p class="text-[10px] text-amber-400 font-bold mb-1">🏆 ${winnerText}</p>
                                 <div class="divide-y divide-slate-800/40">${standingsHTML}</div>
-                                ${(item.points || item.money) && item.transfers && item.transfers.length ? `<div class="mt-1 pt-1 border-t border-slate-800 text-[10px] text-slate-300">➡️ ${item.transfers.join(' · ')}</div>` : ''}
+                                ${(item.points || item.money || item.skins) && item.transfers && item.transfers.length ? `<div class="mt-1 pt-1 border-t border-slate-800 text-[10px] text-slate-300">➡️ ${item.transfers.join(' · ')}</div>` : ''}
                             </div>
                         </div>
                     `;

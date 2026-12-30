@@ -2,10 +2,15 @@
 
 | File | What it is | Reuse in another app? |
 |---|---|---|
-| `stroke-points.js` | Pure rules engine (no DOM, no app state). Browser global `StrokePoints` or Node `require`. | **Yes, copy as is** |
+| `golf-options.js` | Shared pure helpers used by Stroke Points and Stroke Skins: handicap strokes, optional rules (Press / Near / Eraser / Longest), transfer simplification. Global `GolfOptions`. | **Yes, copy as is** |
+| `stroke-points.js` | Pure rules engine (no DOM, no app state). Browser global `StrokePoints` or Node `require`. Needs `golf-options.js` loaded first. | **Yes, copy as is** |
 | `stroke-points-app.js` | UI adapter for the BirdieBro pilot app (`window.MSApp`). | No, write your own adapter |
 
-`index.html` only has small hooks (`isPointsMode()` -> `MSApp.*`). If the two files are missing, the original Golf Sticks mode still works.
+`index.html` only has small hooks (`modeApp()` returns `MSApp` for Stroke Points, `SSApp` for Stroke Skins, or null for Golf Sticks). If a mode's files are missing, that mode is hidden on the setup screen and the other modes still work.
+
+Script order: `golf-options.js`, then `stroke-points.js`, then `stroke-points-app.js`.
+
+The optional rules below live in `golf-options.js` (`scoreHole`, `pressCheck`), so Stroke Points and Stroke Skins always apply them the same way. See `STROKE_SKINS.md` for the skins mode.
 
 ## Core rules
 1. Each player compares point score with every other player. Higher score gives `stroke difference x unit` points to lower score.
@@ -48,12 +53,12 @@ Transfer simplification: largest debtor pays largest creditor until all balances
 
 ## Tests
 ```
-node test_engine.js          # engine rules incl. spec examples, eraser, longest, payer order
+node test_engine.js          # Stroke Points + Stroke Skins engine rules incl. spec examples, eraser, longest, payer order
 node test_ui.js index.html   # pilot app UI via jsdom (npm i jsdom)
 ```
 
 ## Deploy (GitHub Pages)
-Upload `index.html`, `stroke-points.js`, `stroke-points-app.js` to the same folder.
+Upload `index.html`, `golf-options.js`, `stroke-points.js`, `stroke-points-app.js` to the same folder (plus the two `stroke-skins*.js` files for Stroke Skins).
 Remove the old `money-scratch*.js` / `money-stroke*.js` files (no longer used).
 
 Points are neutral units; groups can agree on their own value per point outside the app.

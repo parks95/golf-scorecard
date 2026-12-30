@@ -1,12 +1,13 @@
 /*!
  * Stroke Points UI adapter for the BirdieBro pilot app.
- * Requires stroke-points.js (engine) loaded first.
+ * Requires golf-options.js and stroke-points.js (engine) loaded first.
  * Uses this app's globals: state, saveCurrentGameState, renderLiveTotals, saveMatchToHistory, and its DOM ids.
  * Other apps should reuse stroke-points.js and write their own adapter like this one.
  */
 (function () {
     'use strict';
     const E = window.StrokePoints;
+    if (!E) return;                                   // engine missing: mode stays unavailable
     const fmt = E.formatPoints;
     const colorOf = v => v > 0 ? 'text-emerald-400' : v < 0 ? 'text-rose-400' : 'text-slate-400';
     const name = i => state.players[i];
@@ -45,8 +46,12 @@
 
     function holeComplete(h) { return compute().byHole[h].complete; }
 
+    const incompleteText = 'Not all scores entered. No points are counted for this hole. Move to next hole?';
+
     // ---------- setup ----------
+    // Setup toggling lives in index.html (onGameTypeSetup) so every mode shares it; fallback kept.
     function onGameTypeChange() {
+        if (typeof window.onGameTypeSetup === 'function') { window.onGameTypeSetup(); return; }
         const sel = document.querySelector('input[name="gameType"]:checked');
         const on = !!sel && sel.value === 'points';
         document.getElementById('pointsSettingsBlock').classList.toggle('hidden', !on);
@@ -56,6 +61,7 @@
     }
 
     function onRuleChange() {
+        if (typeof window.onRuleSetup === 'function') { window.onRuleSetup(); return; }
         const near = document.getElementById('ruleNear');
         const eraser = document.getElementById('ruleEraser');
         if (!near || !eraser) return;
@@ -334,7 +340,7 @@
     }
 
     window.MSApp = {
-        active, ensureDefaults, readSetup, onGameTypeChange, holeComplete, compute,
+        active, ensureDefaults, readSetup, onGameTypeChange, holeComplete, compute, incompleteText,
         renderHole, renderLive, renderMatrix, transitionText, showResults,
         setScore, stepScore, toggleNear, toggleEraser, toggleLongest, setPar, onRuleChange, formatPoints: fmt
     };

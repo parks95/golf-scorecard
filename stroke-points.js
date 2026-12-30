@@ -1,6 +1,7 @@
 /*!
- * Stroke Points engine v3.0 (pure logic, no DOM, no app state)
+ * Stroke Points engine v3.1 (pure logic, no DOM, no app state)
  * Works in the browser (window.StrokePoints) and Node (module.exports).
+ * Requires golf-options.js (shared handicap / optional-rule helpers) loaded first.
  *
  * Core rules
  *  1. Every player compares point score with every other player; the higher score pays
@@ -21,56 +22,12 @@
  *  longest : par 5 longest drive on the fairway. Par or better -> -1, bogey or worse -> +1. Points only.
  */
 (function (root, factory) {
-    if (typeof module === 'object' && module.exports) module.exports = factory();
-    else root.StrokePoints = factory();
-}(typeof self !== 'undefined' ? self : this, function () {
+    if (typeof module === 'object' && module.exports) module.exports = factory(require('./golf-options.js'));
+    else if (root.GolfOptions) root.StrokePoints = factory(root.GolfOptions);
+}(typeof self !== 'undefined' ? self : this, function (G) {
     'use strict';
 
-    const MIN_UNIT = 1, MAX_UNIT = 10;
-    const DEFAULT_RULES = Object.freeze({ press: true, near: true, eraser: false, longest: false });
-
-    function clampUnit(u) {
-        return Math.min(MAX_UNIT, Math.max(MIN_UNIT, parseInt(u, 10) || MIN_UNIT));
-    }
-
-    function normalizeRules(rules) {
-        const r = Object.assign({}, DEFAULT_RULES, rules || {});
-        Object.keys(DEFAULT_RULES).forEach(k => r[k] = !!r[k]);
-        if (!r.near) r.eraser = false;
-        return r;
-    }
-
-    // Handicap strokes a player receives on a hole.
-    function hcpStrokes(handicap, hcpIndex) {
-        const hcp = parseInt(handicap, 10) || 0;
-        const idx = parseInt(hcpIndex, 10) || 0;
-        if (hcp <= 0 || idx <= 0) return 0;
-        let strokes = Math.floor(hcp / 18);
-        if (idx <= hcp % 18) strokes += 1;
-        return strokes;
-    }
-
-    const byPayer = (a, b) => (a.from - b.from) || (a.to - b.to);
-
-    // Reduce balances to the fewest simple payments (largest debtor pays largest creditor).
-    // Result is sorted by payer.
-    function simplify(balances) {
-        const cred = balances.map((v, i) => ({ i, v })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
-        const debt = balances.map((v, i) => ({ i, v: -v })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
-        const out = [];
-        let ci = 0, di = 0;
-        while (ci < cred.length && di < debt.length) {
-            const amt = Math.min(cred[ci].v, debt[di].v);
-            if (amt > 0) out.push({ from: debt[di].i, to: cred[ci].i, amount: amt });
-            cred[ci].v -= amt;
-            debt[di].v -= amt;
-            if (cred[ci].v === 0) ci++;
-            if (debt[di].v === 0) di++;
-        }
-        return out.sort(byPayer);
-    }
-
-    const validIdx = (x, n) => x !== undefined && x !== null && x >= 0 && x < n;
+    const { MIN_UNIT, MAX_UNIT, DEFAULT_RULES, normalizeRules, clampUnit, hcpStrokes, simplify, byPayer } = G;
 
     /**
      * One hole.
@@ -79,31 +36,12 @@
      * handicaps = [int], unit = points per stroke for this hole, rules = optional rules
      */
     function computeHole(hole, handicaps, unit, rules) {
-        const R = normalizeRules(rules);
+        const s = G.scoreHole(hole, handicaps, rules);
         const n = handicaps.length;
-        const par = parseInt(hole.par, 10) || 4;
-        const gross = Array.from({ length: n }, (_, i) => parseInt((hole.gross || [])[i], 10) || 0);
-        const complete = gross.every(g => g > 0);
-
-        const nearIdx = (R.near && par === 3 && validIdx(hole.nearIdx, n)) ? hole.nearIdx : null;
-        const eraserMarked = (R.eraser && par === 3)
-            ? [...new Set(hole.eraserIdx || [])].filter(i => validIdx(i, n) && i !== nearIdx) : [];
-        const nearMadePar = nearIdx !== null && gross[nearIdx] > 0 && gross[nearIdx] <= par;
-        const erasedBy = nearMadePar ? eraserMarked.filter(i => gross[i] > 0 && gross[i] <= par) : [];
-        const nearErased = erasedBy.length > 0;
-        const longestIdx = (R.longest && par === 5 && validIdx(hole.longestIdx, n)) ? hole.longestIdx : null;
-
-        const hcp = handicaps.map(h => hcpStrokes(h, hole.hcpIndex));
-        const netScore = gross.map((g, i) => g - hcp[i]);                   // skill-adjusted score
-        const nearAdj = gross.map((g, i) => (i === nearIdx && g > 0 && !nearErased) ? (g <= par ? -1 : 1) : 0);
-        const longestAdj = gross.map((g, i) => (i === longestIdx && g > 0) ? (g <= par ? -1 : 1) : 0);
-        const pointScore = netScore.map((s, i) => s + nearAdj[i] + longestAdj[i]); // score used for points
-
+        const pointScore = s.score;                                         // score used for points
         const net = Array(n).fill(0);
         let pairs = [];
-        let birdie = [], triple = [], allEqual = false, isPress = false;
-
-        if (complete) {
+        if (s.complete) {
             for (let i = 0; i < n; i++) {
                 for (let j = i + 1; j < n; j++) {
                     const d = pointScore[j] - pointScore[i];
@@ -115,16 +53,14 @@
                 }
             }
             pairs = pairs.sort(byPayer);
-            birdie = gross.map((g, i) => (g <= par - 1 ? i : -1)).filter(i => i >= 0);
-            triple = gross.map((g, i) => (g >= par + 3 ? i : -1)).filter(i => i >= 0);
-            allEqual = netScore.every(s => s === netScore[0]);
-            isPress = R.press && (birdie.length > 0 || triple.length > 0 || allEqual);
         }
-
+        const p = G.pressCheck(s, rules);
         return {
-            number: hole.number, par, unit, gross, hcp, netScore,
-            nearIdx, eraserMarked, erasedBy, nearErased, nearAdj, longestIdx, longestAdj, pointScore,
-            complete, net, pairs, birdie, triple, allEqual, isPress, transfers: simplify(net)
+            number: hole.number, par: s.par, unit, gross: s.gross, hcp: s.hcp, netScore: s.netScore,
+            nearIdx: s.nearIdx, eraserMarked: s.eraserMarked, erasedBy: s.erasedBy, nearErased: s.nearErased,
+            nearAdj: s.nearAdj, longestIdx: s.longestIdx, longestAdj: s.longestAdj, pointScore,
+            complete: s.complete, net, pairs, birdie: p.birdie, triple: p.triple, allEqual: p.allEqual,
+            isPress: p.isPress, transfers: simplify(net)
         };
     }
 
@@ -156,14 +92,8 @@
         return { holes, totals, played, unit: base, rules, transfers: simplify(totals) };
     }
 
-    function formatPoints(v) {
-        if (v > 0) return `+${v} pts`;
-        if (v < 0) return `-${Math.abs(v)} pts`;
-        return '0 pts';
-    }
-
     return {
-        VERSION: '3.0', MIN_UNIT, MAX_UNIT, DEFAULT_RULES, normalizeRules, clampUnit, hcpStrokes,
-        simplify, computeHole, computeRound, formatPoints
+        VERSION: '3.1', MIN_UNIT, MAX_UNIT, DEFAULT_RULES, normalizeRules, clampUnit, hcpStrokes,
+        simplify, computeHole, computeRound, formatPoints: G.formatPoints
     };
 }));
